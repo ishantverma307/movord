@@ -217,3 +217,30 @@ export const getUserReviews = async () => {
   
   return data;
 };
+
+// Fetch all unique movie IDs that have been tagged with a specific vibe word
+export const getMoviesByVibe = async (vibeWord) => {
+  try {
+    const { data, error } = await supabase
+      .from('reviews')
+      .select('movie_id')
+      // This is the magic Supabase command that searches inside arrays!
+      .contains('words', [vibeWord]); 
+
+    if (error) {
+      console.error("Error fetching movies by vibe:", error);
+      return [];
+    }
+
+    // Since 50 people might have called Interstellar "Epic", 
+    // we get 50 rows of the same movie ID. 
+    // We use a JavaScript 'Set' to instantly delete all the duplicates.
+    const uniqueMovieIds = [...new Set(data.map(item => item.movie_id))];
+    
+    return uniqueMovieIds;
+
+  } catch (error) {
+    console.error("Unexpected error in getMoviesByVibe:", error);
+    return [];
+  }
+};
