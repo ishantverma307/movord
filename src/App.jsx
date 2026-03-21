@@ -8,6 +8,7 @@ import Watchlist from './pages/Watchlist';
 import Trending from './pages/Trending'; 
 import Login from './pages/Login';
 import Leaderboard from './pages/Leaderboard';
+import MyReviews from './pages/MyReviews';
 
 function App() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -33,6 +34,7 @@ function App() {
             <Route path="/trending" element={<Trending />} />
             <Route path="/login" element={<Login />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/my-reviews" element={<MyReviews />} />
           </Routes>
           
         </div>

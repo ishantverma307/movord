@@ -198,3 +198,22 @@ export const toggleWatchlist = async (movie, isSaved) => {
     return { error: error.message };
   }
 };
+// Fetch all reviews for the currently logged-in user
+export const getUserReviews = async () => {
+  const { data: { session } } = await supabase.auth.getSession();
+  
+  if (!session?.user) return [];
+
+  const { data, error } = await supabase
+    .from('reviews')
+    .select('*')
+    .eq('user_id', session.user.id)
+    .order('created_at', { ascending: false }); // Newest first!
+
+  if (error) {
+    console.error("Error fetching user reviews:", error);
+    return [];
+  }
+  
+  return data;
+};

@@ -18,14 +18,14 @@ const Watchlist = () => {
 
   if (loading) {
     return (
-      <main className="pt-28 p-8 flex justify-center w-full min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-400"></div>
+      <main className="w-full min-h-screen pt-28 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-400"></div>
       </main>
     );
   }
 
   return (
-    <main className="w-full min-h-screen pt-28 p-4 md:p-8 pb-20">
+    <main className="w-full min-h-screen pt-28 px-4 md:px-8 pb-20 relative">
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center gap-4 mb-10 border-b border-slate-800 pb-6">
           <div className="bg-blue-600/20 p-3 rounded-2xl border border-blue-500/30">

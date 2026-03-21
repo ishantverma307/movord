@@ -1,16 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom'; // CRITICAL IMPORT ADDED
+import { Link } from 'react-router-dom'; 
 import { submitMovieReview, checkIfUserReviewed, supabase } from '../services/supabase'; 
 import { CINEMATIC_WORDS } from '../utils/dictionary'; 
+import { X } from 'lucide-react'; 
 
-const WordSelector = ({ movieId, movieTitle }) => {
+const WordSelector = ({ movieId, movieTitle, onReviewSubmitted }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedWords, setSelectedWords] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false); 
   const [isLoading, setIsLoading] = useState(true);
-  
-  // NEW: Track the user state
   const [user, setUser] = useState(null); 
 
   const filteredWords = CINEMATIC_WORDS.filter(word =>
@@ -18,33 +17,41 @@ const WordSelector = ({ movieId, movieTitle }) => {
   );
 
   useEffect(() => {
+    let isMounted = true; // Prevents memory leaks
+
     const verifyStatus = async () => {
       setIsLoading(true);
       
-      // 1. Check if user is logged in
       const { data: { session } } = await supabase.auth.getSession();
       const currentUser = session?.user || null;
+      
+      if (!isMounted) return;
       setUser(currentUser);
 
-      // 2. Only check database for existing review IF they are logged in
       if (currentUser) {
         const alreadyReviewed = await checkIfUserReviewed(movieId);
-        if (alreadyReviewed) {
+        if (alreadyReviewed && isMounted) {
           setHasSubmitted(true);
         }
       }
       
-      setIsLoading(false);
+      if (isMounted) {
+        setIsLoading(false);
+      }
     };
     
     verifyStatus();
 
-    // 3. Listen for auth changes (like logging in from another tab)
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user || null);
+      if (isMounted) {
+        setUser(session?.user || null);
+      }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
   }, [movieId]);
 
   const toggleWord = (word) => {
@@ -65,8 +72,11 @@ const WordSelector = ({ movieId, movieTitle }) => {
 
     if (success) {
       setHasSubmitted(true);
+      if (onReviewSubmitted) {
+        onReviewSubmitted();
+      }
     } else {
-      alert("Something went wrong. Open your browser console (F12) to see the exact error!");
+      alert("Something went wrong with the database. Please try again.");
     }
   };
 
@@ -78,7 +88,6 @@ const WordSelector = ({ movieId, movieTitle }) => {
     );
   }
 
-  // GATEKEEPER: If they are NOT logged in, show this and stop rendering!
   if (!user) {
     return (
       <div className="bg-slate-900 border border-dashed border-slate-700 p-10 rounded-2xl shadow-xl text-center">
@@ -99,8 +108,8 @@ const WordSelector = ({ movieId, movieTitle }) => {
 
   if (hasSubmitted) {
     return (
-      <div className="bg-slate-900 border border-slate-800 p-10 rounded-2xl shadow-xl text-center">
-        <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4">
+      <div className="bg-slate-900 border border-slate-800 p-10 rounded-2xl shadow-xl text-center flex flex-col items-center">
+        <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mb-4">
           <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
         </div>
         <h3 className="text-2xl font-bold text-white mb-2">Experience Defined.</h3>
@@ -109,20 +118,36 @@ const WordSelector = ({ movieId, movieTitle }) => {
     );
   }
 
-  // The main form rendering goes here...
   return (
-    <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl">
+    <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl flex flex-col h-[500px]">
+      
+      <div className="min-h-[60px] flex flex-wrap gap-2 mb-4 p-3 bg-slate-950/50 border border-slate-800 rounded-xl items-center">
+        {selectedWords.length === 0 ? (
+          <span className="text-slate-500 text-sm italic ml-2">Select exactly 3 words below...</span>
+        ) : (
+          selectedWords.map(word => (
+            <span key={`selected-${word}`} className="flex items-center gap-1 bg-blue-600/20 text-blue-400 border border-blue-500/30 px-3 py-1.5 rounded-lg text-sm font-bold">
+              {word}
+              <button onClick={() => toggleWord(word)} className="hover:text-white hover:bg-blue-500/50 rounded-full p-0.5 transition-colors">
+                <X size={14} />
+              </button>
+            </span>
+          ))
+        )}
+      </div>
+
       <input
         type="text"
+        value={searchTerm}
         placeholder="Search for a feeling (e.g., 'Masterpiece', 'Slow Burn')..."
-        className="w-full p-4 mb-6 bg-slate-950 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-slate-200"
+        className="w-full p-4 mb-4 bg-slate-950 border border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-slate-200 shrink-0"
         onChange={(e) => setSearchTerm(e.target.value)}
       />
 
-      <div className="flex flex-wrap gap-3 justify-center mb-8 max-h-72 overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-slate-700">
+      <div className="flex flex-wrap gap-3 justify-center overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-slate-700 flex-grow content-start">
         {filteredWords.map(word => {
           const isSelected = selectedWords.includes(word);
-          const isMaxed = selectedWords.length === 3;
+          const isMaxed = selectedWords.length >= 3;
           
           return (
             <button
@@ -131,7 +156,7 @@ const WordSelector = ({ movieId, movieTitle }) => {
               onClick={() => toggleWord(word)}
               className={`px-4 py-2 rounded-full text-sm font-medium border transition-all duration-300 
                 ${isSelected 
-                  ? 'bg-blue-600 border-blue-400 text-white scale-105 shadow-[0_0_15px_rgba(37,99,235,0.4)]' 
+                  ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]' 
                   : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'}
                 ${isMaxed && !isSelected ? 'opacity-30 cursor-not-allowed' : 'opacity-100'}
               `}
@@ -146,7 +171,7 @@ const WordSelector = ({ movieId, movieTitle }) => {
         )}
       </div>
 
-      <div className="flex flex-col sm:flex-row justify-between items-center border-t border-slate-800 pt-6 gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-center border-t border-slate-800 pt-6 mt-4 gap-4 shrink-0">
         <span className="text-sm font-medium text-slate-400">
           <span className={selectedWords.length === 3 ? "text-emerald-400" : "text-slate-200"}>
             {selectedWords.length}

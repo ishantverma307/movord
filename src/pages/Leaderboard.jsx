@@ -17,8 +17,9 @@ const Leaderboard = () => {
 
   if (loading) {
     return (
-      <main className="pt-28 p-8 flex justify-center w-full min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-400"></div>
+      <main className="w-full min-h-screen pt-28 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        
+         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-400"></div>
       </main>
     );
   }
@@ -34,8 +35,8 @@ const Leaderboard = () => {
   };
 
   return (
-    <main className="w-full min-h-screen pt-28 p-4 md:p-8 pb-20 relative">
-      {/* Background glow */}
+    <main className="w-full min-h-screen pt-28 px-4 md:px-8 pb-20 relative">
+        {/* Background glow */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-[400px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none z-0" />
 
       <div className="max-w-4xl mx-auto relative z-10">

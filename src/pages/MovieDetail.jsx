@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, BookmarkPlus, BookmarkCheck } from 'lucide-react'; 
 import { getMovieDetails, getMovieProviders } from '../services/tmdb'; 
 import WordSelector from '../components/WordSelector'; 
 import WordIdentityBar from '../components/WordIdentityBar';
-// Make sure all 3 Supabase functions are imported!
 import { getMovieReviews, checkInWatchlist, toggleWatchlist } from '../services/supabase';
 
 const MovieDetail = () => {
@@ -13,47 +12,50 @@ const MovieDetail = () => {
   const [reviews, setReviews] = useState([]); 
   const [providers, setProviders] = useState(null); 
   const [loading, setLoading] = useState(true);
-  
-  // Watchlist State
   const [isSaved, setIsSaved] = useState(false);
+
+  // This function is passed to WordSelector to trigger an instant UI update
+  const refreshReviews = async () => {
+    const updatedReviews = await getMovieReviews(id);
+    setReviews(updatedReviews);
+  };
 
   useEffect(() => {
     const fetchAllData = async () => {
       setLoading(true);
-      const [movieData, reviewData, providerData] = await Promise.all([
-        getMovieDetails(id),
-        getMovieReviews(id),
-        getMovieProviders(id)
-      ]);
+      try {
+        const [movieData, reviewData, providerData] = await Promise.all([
+          getMovieDetails(id),
+          getMovieReviews(id),
+          getMovieProviders(id)
+        ]);
 
-      setMovie(movieData);
-      setReviews(reviewData);
-      setProviders(providerData);
+        setMovie(movieData);
+        setReviews(reviewData);
+        setProviders(providerData);
 
-      // FIX 1: Check Supabase database instead of LocalStorage!
-      if (movieData) {
-        const saved = await checkInWatchlist(movieData.id);
-        setIsSaved(saved);
+        if (movieData) {
+          const saved = await checkInWatchlist(movieData.id);
+          setIsSaved(saved);
+        }
+      } catch (error) {
+        console.error("Error fetching movie details:", error);
+      } finally {
+        setLoading(false);
       }
-      
-      setLoading(false);
     };
     
     fetchAllData();
   }, [id]);
 
-  // FIX 2: Renamed to avoid clashing with the imported Supabase function
   const handleWatchlistToggle = async () => {
-    // Call the Supabase function imported at the top
     const result = await toggleWatchlist(movie, isSaved);
     
-    // If they aren't logged in, it will show this alert!
     if (result.error) {
       alert(result.error);
       return;
     }
     
-    // If successful, visually flip the button
     if (result.success) {
       setIsSaved(result.saved);
     }
@@ -61,13 +63,19 @@ const MovieDetail = () => {
 
   if (loading) {
     return (
-      <main className="pt-28 p-8 flex justify-center w-full">
+      <main className="pt-28 p-8 flex justify-center w-full min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-400"></div>
       </main>
     );
   }
 
-  if (!movie) return <div className="text-white pt-28 p-8">Movie not found.</div>;
+  if (!movie) {
+    return (
+      <main className="pt-28 p-8 flex justify-center w-full min-h-screen">
+        <div className="text-white text-xl">Movie not found.</div>
+      </main>
+    );
+  }
 
   const topCast = movie.credits?.cast?.slice(0, 4) || [];
   const streamingServices = providers?.flatrate || [];
@@ -82,7 +90,7 @@ const MovieDetail = () => {
           className="w-full h-full object-cover opacity-40"
         />
         
-        <div className="absolute bottom-0 left-0 w-full z-20 p-8 max-w-7xl mx-auto">
+       <div className="absolute bottom-0 left-0 w-full z-20 p-8 pb-28 lg:pb-32 max-w-7xl mx-auto">
           <Link to="/" className="inline-flex items-center text-slate-400 hover:text-white mb-6 group transition-colors">
             <ArrowLeft size={20} className="mr-2 group-hover:-translate-x-1 transition-transform" />
             Back to Explore
@@ -93,7 +101,6 @@ const MovieDetail = () => {
               {movie.title}
             </h1>
             
-            {/* FIX 3: Point the onClick to our newly renamed function */}
             <button 
               onClick={handleWatchlistToggle}
               className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shrink-0 ${
@@ -106,10 +113,6 @@ const MovieDetail = () => {
               {isSaved ? 'In Watchlist' : 'Add to Watchlist'}
             </button>
           </div>
-          
-          <p className="text-xl text-slate-300 italic mb-8 max-w-2xl line-clamp-2">
-            {movie.tagline || "Define the experience."}
-          </p>
         </div>
       </div>
 
@@ -119,7 +122,7 @@ const MovieDetail = () => {
             <img 
               src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`} 
               alt={`${movie.title} Poster`}
-              className="w-full h-auto"
+              className="w-full h-auto bg-slate-800"
             />
           </div>
           
@@ -139,7 +142,7 @@ const MovieDetail = () => {
                       src={`https://image.tmdb.org/t/p/original${service.logo_path}`}
                       alt={service.provider_name}
                       title={service.provider_name}
-                      className="w-10 h-10 rounded-xl shadow-md"
+                      className="w-10 h-10 rounded-xl shadow-md bg-slate-800"
                     />
                   ))}
                 </div>
@@ -164,7 +167,7 @@ const MovieDetail = () => {
                     <img 
                       src={actor.profile_path ? `https://image.tmdb.org/t/p/w200${actor.profile_path}` : "https://via.placeholder.com/100x150"} 
                       alt={actor.name}
-                      className="w-12 h-12 rounded-full object-cover border border-slate-700"
+                      className="w-12 h-12 rounded-full object-cover border border-slate-700 bg-slate-800"
                     />
                     <div>
                       <p className="text-white text-sm font-bold">{actor.name}</p>
@@ -180,12 +183,16 @@ const MovieDetail = () => {
         <div className="w-full lg:w-2/3 lg:pt-4">
           <WordIdentityBar reviews={reviews} />
 
-          <h2 className="text-3xl font-bold mb-2 text-white">How was it?</h2>
+          <h2 className="text-3xl font-bold mb-2 text-white mt-8">How was it?</h2>
           <p className="text-slate-400 mb-8 border-b border-slate-800 pb-6">
             Select exactly 3 words to define <span className="text-white font-medium">{movie.title}</span>.
           </p>
 
-          <WordSelector movieId={movie.id} movieTitle={movie.title} />
+          <WordSelector 
+            movieId={movie.id} 
+            movieTitle={movie.title} 
+            onReviewSubmitted={refreshReviews} 
+          />
         </div>
       </div>
     </main>

@@ -1,5 +1,5 @@
 import { NavLink, Link } from 'react-router-dom';
-import { Home, Compass, Bookmark, Film, X, Trophy } from 'lucide-react';
+import { Home, Compass, Bookmark, Film, X, Trophy ,MessageSquare} from 'lucide-react';
 
 // 1. Accept the props from App.jsx
 const Sidebar = ({ isOpen, onClose }) => {
@@ -82,6 +82,14 @@ const Sidebar = ({ isOpen, onClose }) => {
               </>
             )}
           </NavLink>
+          <Link 
+             to="/my-reviews" 
+              onClick={onClose} 
+               className="flex items-center gap-4 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 rounded-xl transition-all"
+>
+                 <MessageSquare size={20} />
+                 <span className="font-medium">My Reviews</span>
+                </Link>
         </nav>
         
         <div className="mt-auto pb-4 px-4">
